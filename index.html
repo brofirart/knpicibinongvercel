@@ -952,9 +952,19 @@ async function loadMsg(){
     const snap = await _fbDb.collection('pesan').get();
     MSG = (lama ? JSON.parse(lama.value) : []).concat(snap.docs.map(d=>({...d.data(), id:d.id, baru:true})))
       .sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    const dibaca = await window.storage.get('pesan-dibaca', true);
+    const ids = new Set(dibaca ? JSON.parse(dibaca.value) : []);
+    MSG.forEach(m=>m.read = ids.has(m.id));
   }catch(e){ console.error(e); toast('Gagal memuat pesan'); }
 }
-async function saveMsg(){ try{ await window.storage.set('messages-data', JSON.stringify(MSG.filter(m=>!m.baru)), true); }catch(e){ toast('Gagal menyimpan'); } }
+const unread = () => MSG.filter(m=>!m.read).length;
+let justRead = new Set();
+function markRead(){
+  if(!unread()) return;
+  MSG.forEach(m=>{ if(!m.read){ justRead.add(m.id); m.read=true; } });
+  window.storage.set('pesan-dibaca', JSON.stringify(MSG.map(m=>m.id)));
+}
+async function saveMsg(){ try{ await window.storage.set('messages-data', JSON.stringify(MSG.filter(m=>!m.baru).map(({read,...m})=>m)), true); }catch(e){ toast('Gagal menyimpan'); } }
 
 /* ================= HELPERS ================= */
 function esc(s){ return (s||'').toString().replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
@@ -1587,8 +1597,9 @@ function viewAdmin(){
       <button class="btn btn-primary btn-block" onclick="tryLogin()">Masuk</button>
     </div>`;
   }
+  if(adminTab==='pesan') markRead(); else justRead.clear();
   const email = (firebase.auth().currentUser || {}).email || 'Admin';
-  const item = (id,label) => `<button class="${adminTab===id?'active':''}" onclick="setAdminTab('${id}')">${ICONS[TAB_ICON[id]]}<span>${label}</span>${id==='pesan' && MSG.length ? `<em>${MSG.length}</em>` : ''}</button>`;
+  const item = (id,label) => `<button class="${adminTab===id?'active':''}" onclick="setAdminTab('${id}')">${ICONS[TAB_ICON[id]]}<span>${label}</span>${id==='pesan' && unread() ? `<em>${unread()}</em>` : ''}</button>`;
   return `
   <div class="admin-shade" onclick="toggleMenu(false)"></div>
   <aside class="admin-side">
@@ -2163,7 +2174,7 @@ function adminPesan(){
   return `
   <div class="section"><div class="section-head"><h2>Pesan Masuk (${MSG.length})</h2></div></div>
   ${MSG.length? MSG.map(m=>`
-    <div class="card" style="${m.read?'':'border-color:var(--primary)'}">
+    <div class="card" style="${justRead.has(m.id)?'border-color:var(--primary)':''}">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
         <div><b style="font-size:12.5px">${esc(m.name)}</b><div style="font-size:10.5px; color:var(--muted)">${esc(m.phone||'-')}</div></div>
         <button class="icon-mini" onclick="deleteMsg('${m.id}')">${ICONS.trash}</button>
