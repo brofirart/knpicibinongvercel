@@ -439,7 +439,7 @@ body:has(.overlay.open){overflow:hidden;}
   .view{width:100%; max-width:1100px; margin:0 auto; padding-bottom:40px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-content:start;}
   .view > *{grid-column:1/-1;}
   .view > .list-card, .view > .contact-row{grid-column:auto;}
-  .view:has(.tabbar){display:block; max-width:760px;}
+  .view:has(.admin-layout){display:block;}
 
   .hero{margin-top:20px; padding:48px 40px;}
   .hero h1{font-size:36px;}
@@ -485,6 +485,49 @@ body:has(.overlay.open){overflow:hidden;}
 .countdown b{display:block; font-family:'Poppins'; font-size:17px; color:var(--primary);}
 @media (min-width:768px){ #newsList{grid-template-columns:1fr 1fr; align-items:start;} #newsList > .empty{grid-column:1/-1;} }
 .view > .chip-row:first-child{padding-top:16px;}
+/* ===== DASHBOARD ADMIN ===== */
+body.admin-mode .topbar, body.admin-mode .bottomnav{display:none;}
+body.admin-mode .view{display:block; max-width:none; padding:0;}
+.admin-side{position:fixed; top:0; bottom:0; left:0; width:250px; z-index:60; display:flex; flex-direction:column; gap:12px; padding:18px 14px calc(14px + env(safe-area-inset-bottom,0px)); color:#fff; background:linear-gradient(180deg, color-mix(in srgb, var(--primary-dark) 45%, #05070f), color-mix(in srgb, var(--primary-dark) 75%, #05070f)); transform:translateX(-100%); visibility:hidden; transition:transform .25s ease, visibility .25s;}
+.menu-open .admin-side{transform:none; visibility:visible;}
+.admin-shade{display:none; position:fixed; inset:0; z-index:55; background:rgba(5,8,16,.5);}
+.menu-open .admin-shade{display:block;}
+.side-brand{display:flex; align-items:center; gap:10px; font-family:'Poppins'; font-weight:700; font-size:14px;}
+.side-nav{flex:1; overflow-y:auto;}
+.side-nav p{font-size:10px; font-weight:700; letter-spacing:1px; color:rgba(255,255,255,.45); margin:14px 12px 6px;}
+.side-nav button{display:flex; align-items:center; gap:12px; width:100%; padding:11px 12px; margin-bottom:2px; border:0; border-radius:12px; background:none; color:rgba(255,255,255,.72); font-size:13px; font-weight:600; text-align:left; transition:background .2s;}
+.side-nav button svg{width:17px; height:17px; flex-shrink:0;}
+.side-nav button:hover{background:rgba(255,255,255,.08); color:#fff;}
+.side-nav button.active{background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:#fff;}
+.side-nav em{margin-left:auto; font-style:normal; font-size:10px; padding:1px 7px; border-radius:20px; background:var(--accent); color:var(--primary-dark);}
+.side-user{display:flex; align-items:center; gap:10px; padding:10px; border-radius:14px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);}
+.side-user div:nth-child(2){flex:1; min-width:0; font-size:10.5px; color:rgba(255,255,255,.6); overflow:hidden; text-overflow:ellipsis;}
+.side-user b{display:block; font-size:12.5px; color:#fff;}
+.admin-main{min-height:100vh; padding:12px 0 80px;}
+.admin-bar{display:flex; align-items:center; gap:12px; padding:0 16px 8px; font-weight:700; font-size:13px;}
+.admin-bar button, .admin-fab{border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:12px; width:40px; height:40px; font-size:17px;}
+.admin-fab{position:fixed; right:18px; bottom:18px; z-index:50; border-radius:50%; box-shadow:0 6px 18px rgba(0,0,0,.15);}
+#adminContent{min-width:0; max-width:1060px; margin:0 auto;}
+.dash-head{display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; padding:12px 16px 16px;}
+.dash-head h1{font-size:24px; font-family:'Poppins';}
+.dash-head p{font-size:12.5px; color:var(--muted);}
+.dash-stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; padding:0 16px;}
+.dash-stat{display:flex; align-items:center; gap:14px; padding:18px 16px; border-radius:18px; border:1px solid var(--border); background:var(--surface); color:var(--text); text-align:left; box-shadow:0 6px 18px rgba(0,0,0,.04);}
+.dash-stat i{display:flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:13px; flex-shrink:0; color:#fff; background:linear-gradient(135deg,var(--primary),var(--primary-light));}
+.dash-stat i svg{width:20px; height:20px;}
+.dash-stat b{display:block; font-size:24px; font-family:'Poppins'; line-height:1.1;}
+.dash-stat span{font-size:11.5px; color:var(--muted);}
+@media (min-width:900px){
+  .admin-side{transform:none; visibility:visible;}
+  .admin-main{margin-left:250px; padding:24px 24px 60px;}
+  .admin-bar, .menu-open .admin-shade{display:none;}
+}
+
+/* ===== ANIMASI PERPINDAHAN ===== */
+.anim{animation:masuk .3s ease;}
+@keyframes masuk{from{opacity:0; transform:translateY(10px);}}
+@media (prefers-reduced-motion:reduce){ .anim{animation:none;} }
+
 /* ===== SLIDER BERITA ===== */
 .slider{margin:14px 16px 0; position:relative;}
 .slides{display:flex; overflow-x:auto; scroll-snap-type:x mandatory; border-radius:20px;}
@@ -873,7 +916,7 @@ let MITRA = [];
 let MSG = [];
 let page = 'beranda';
 let aboutTab = 'visi';
-let adminTab = 'berita';
+let adminTab = 'ringkasan';
 let adminAuthed = false;
 let mitraFilter = 'Semua';
 let lbList = []; let lbIdx = 0;
@@ -1035,6 +1078,17 @@ window.addEventListener('keydown', (e)=>{
 });
 
 /* ================= RENDER: ROUTER ================= */
+function playAnim(el){ if(!el) return; el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim'); }
+let _lastView = '', _lastAdmin = '';
+function animateChange(){
+  const view = [page, adminAuthed, page==='tentang' && aboutTab, page==='berita' && window._newsFilter, page==='mitra' && mitraFilter].join('|');
+  const admin = [adminTab, !!editingNews, !!editingAct, !!editingPerson, !!editingMitra].join('|');
+  if(document.body.classList.contains('admin-mode')){
+    document.getElementById('view').classList.remove('anim');
+    if(view!==_lastView || admin!==_lastAdmin) playAnim(document.getElementById('adminContent'));
+  } else if(view!==_lastView) playAnim(document.getElementById('view'));
+  _lastView = view; _lastAdmin = admin;
+}
 function render(){
   applyTheme(); renderBrand(); renderNav();
   const v = document.getElementById('view');
@@ -1045,6 +1099,10 @@ function render(){
   else if(page==='mitra') v.innerHTML = viewMitra();
   else if(page==='kontak') v.innerHTML = viewKontak();
   else if(page==='admin') v.innerHTML = viewAdmin();
+  const dash = page==='admin' && adminAuthed;
+  document.body.classList.toggle('admin-mode', dash);
+  if(!dash) toggleMenu(false);
+  animateChange();
 }
 
 /* ================= AGENDA ================= */
@@ -1529,17 +1587,41 @@ function viewAdmin(){
       <button class="btn btn-primary btn-block" onclick="tryLogin()">Masuk</button>
     </div>`;
   }
-  const tabs=[['berita','Berita'],['kegiatan','Kegiatan'],['mitra','Mitra'],['tentang','Tentang Kami'],['pengaturan','Pengaturan'],['pesan','Pesan'+(MSG.filter(m=>!m.read).length?` (${MSG.filter(m=>!m.read).length})`:'')]];
+  const email = (firebase.auth().currentUser || {}).email || 'Admin';
+  const item = (id,label) => `<button class="${adminTab===id?'active':''}" onclick="setAdminTab('${id}')">${ICONS[TAB_ICON[id]]}<span>${label}</span>${id==='pesan' && MSG.length ? `<em>${MSG.length}</em>` : ''}</button>`;
   return `
-  <div style="display:flex; justify-content:space-between; align-items:center; padding:14px 16px 0;">
-    <span style="font-size:13px; font-weight:700;">Dashboard Admin</span>
-    <button class="btn btn-sm btn-danger" onclick="adminLogout()">${ICONS.logout} Keluar</button>
+  <div class="admin-shade" onclick="toggleMenu(false)"></div>
+  <aside class="admin-side">
+    <div class="side-brand"><div class="logo-badge">${CFG.logo ? `<img src="${CFG.logo}">` : esc(CFG.orgShort||'KC')}</div><span>${esc(CFG.orgName)}</span></div>
+    <nav class="side-nav">
+      <p>MENU</p>${item('ringkasan','Ringkasan')}${item('pesan','Pesan')}
+      <p>KELOLA KONTEN</p>${item('berita','Berita')}${item('kegiatan','Kegiatan')}${item('mitra','Mitra')}
+      <p>SITUS</p>${item('tentang','Tentang Kami')}${item('pengaturan','Pengaturan')}
+      <button onclick="toggleMenu(false); go('beranda')">${ICONS.home}<span>Lihat Website</span></button>
+    </nav>
+    <div class="side-user">
+      <div class="logo-badge">A</div><div><b>Admin</b>${esc(email)}</div>
+      <button class="icon-btn" onclick="adminLogout()" title="Keluar" aria-label="Keluar"><span style="display:flex;width:16px">${ICONS.logout}</span></button>
+    </div>
+  </aside>
+  <div class="admin-main">
+    <div class="admin-bar"><button onclick="toggleMenu(true)" aria-label="Buka menu">☰</button>Dashboard Admin</div>
+    <div id="adminContent">${renderAdminTab()}</div>
   </div>
-  <div class="tabbar">${tabs.map(t=>`<button class="${adminTab===t[0]?'active':''}" onclick="setAdminTab('${t[0]}')">${t[1]}</button>`).join('')}</div>
-  <div id="adminContent">${renderAdminTab()}</div>
-  `;
+  <button class="admin-fab" onclick="toggleMode()" aria-label="Ganti mode gelap/terang">🌓</button>`;
 }
-function setAdminTab(t){ adminTab=t; editingNews=null; editingAct=null; editingPerson=null; editingMitra=null; render(); }
+function toggleMenu(open){ document.body.classList.toggle('menu-open', open); }
+function adminRingkasan(){
+  const card = (tab,n,label) => `<button class="dash-stat" onclick="setAdminTab('${tab}')"><i>${ICONS[TAB_ICON[tab]]}</i><div><b>${n}</b><span>${label}</span></div></button>`;
+  return `
+  <div class="dash-head"><div><h1>Ringkasan</h1><p>Kondisi website Anda saat ini.</p></div>
+    <button class="btn btn-primary" onclick="setAdminTab('berita'); newNewsForm()">${ICONS.plus} Tulis Berita</button></div>
+  <div class="dash-stats">${card('berita',NEWS.length,'Berita')}${card('kegiatan',ACT.length,'Kegiatan')}${card('mitra',MITRA.length,'Mitra')}${card('pesan',MSG.length,'Pesan masuk')}</div>
+  <div class="section"><div class="section-head"><h2>Pesan terbaru</h2>${MSG.length?`<span class="more" onclick="setAdminTab('pesan')">Lihat semua</span>`:''}</div></div>
+  ${MSG.slice(0,5).map(m=>`<div class="card" onclick="setAdminTab('pesan')"><h3>${esc(m.name)}</h3><p>${esc(m.message)}</p></div>`).join('') || '<div class="card"><div class="empty">Belum ada pesan masuk.</div></div>'}`;
+}
+const TAB_ICON = {ringkasan:'home', berita:'news', kegiatan:'activity', mitra:'mitra', tentang:'info', pengaturan:'edit', pesan:'mail'};
+function setAdminTab(t){ toggleMenu(false); window.scrollTo(0,0); adminTab=t; editingNews=null; editingAct=null; editingPerson=null; editingMitra=null; render(); }
 async function tryLogin(){
   const email = document.getElementById('adminEmail').value.trim();
   const pass = document.getElementById('adminPass').value;
@@ -1559,6 +1641,7 @@ function watchAuth(){
 }
 
 function renderAdminTab(){
+  if(adminTab==='ringkasan') return adminRingkasan();
   if(adminTab==='berita') return adminBerita();
   if(adminTab==='kegiatan') return adminKegiatan();
   if(adminTab==='mitra') return adminMitra();
