@@ -7,8 +7,8 @@
     .ft h3{color:#fff;font-size:16px;margin:0 0 6px}
     .ft h4{color:var(--accent);font-size:12.5px;margin:0 0 6px}
     .ft p{margin:0}
-    .ft-logo{width:64px;height:64px;margin-bottom:10px;border-radius:50%;background:#fff;color:var(--primary-dark);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;overflow:hidden}
-    .ft-logo img{width:100%;height:100%;object-fit:contain}
+    .ft-logo{margin-bottom:10px;color:#fff;font-weight:800;font-size:22px}
+    .ft-logo img{display:block;width:auto;height:auto;max-width:140px;max-height:80px}
     .ft a,.ft button{display:block;color:inherit;background:none;border:0;padding:3px 0;font:inherit;text-decoration:none;cursor:pointer;text-align:left;overflow-wrap:anywhere}
     .ft a:hover,.ft button:hover{color:#fff;text-decoration:underline}
     .ft-menu{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
