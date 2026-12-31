@@ -2,7 +2,9 @@
 <html lang="id" data-theme="biru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta property="og:title" content="PK KNPI Cibinong">
+<meta property="og:description" content="Portal resmi PK KNPI Cibinong">
 <title>PK KNPI Cibinong</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -134,6 +136,7 @@ a{color:inherit; text-decoration:none;}
   border:none; border-radius:11px; padding:10px 14px; font-size:12.5px; font-weight:700;
   display:inline-flex; align-items:center; gap:6px;
 }
+.btn svg{width:15px; height:15px; flex-shrink:0;}
 .btn-accent{background:var(--accent); color:var(--primary-dark);}
 .btn-ghost{background:rgba(255,255,255,.16); color:#fff;}
 .btn-primary{background:var(--primary); color:#fff;}
@@ -411,13 +414,71 @@ a{color:inherit; text-decoration:none;}
 .empty{padding:40px 20px; text-align:center; color:var(--muted); font-size:12.5px;}
 .empty b{display:block; color:var(--text); font-size:14px; margin-bottom:5px; font-family:'Poppins';}
 .divider{height:1px; background:var(--border); margin:6px 16px 14px;}
+/* ===== PERBAIKAN: panel tetap di layar saat halaman di-scroll ===== */
+.overlay, #lightbox, #shareSheet{position:fixed; max-width:460px; margin:0 auto;}
+#shareSheet{position:fixed;}
+.overlay{visibility:hidden; transition:transform .28s ease, visibility .28s;}
+.overlay.open{visibility:visible;}
+.overlay-body{min-height:0;}
+#toast{position:fixed; max-width:428px; margin:0 auto;}
+body:has(.overlay.open){overflow:hidden;}
+.bottomnav{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));}
+
+/* ===== TAMPILAN KOMPUTER / TABLET (HP tidak berubah) ===== */
+@media (min-width:768px){
+  .stage{background:var(--bg);}
+  .phone{max-width:none; box-shadow:none;}
+  .topbar{height:68px; padding:0 max(16px, calc((100% - 1100px)/2 + 16px));}
+  .brand{max-width:calc(100% - 470px);}
+  .bottomnav{position:fixed; top:0; bottom:auto; left:auto; right:max(12px, calc((100% - 1100px)/2 + 12px)); height:68px; padding:0; gap:2px; background:none; border:0; align-items:center;}
+  .navbtn{flex:none; width:74px; color:rgba(255,255,255,.75); border-radius:10px;}
+  .navbtn span{font-size:11px;}
+  .navbtn:hover{background:rgba(255,255,255,.12);}
+  .navbtn.active{color:#fff; background:rgba(255,255,255,.18);}
+
+  .view{width:100%; max-width:1100px; margin:0 auto; padding-bottom:40px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-content:start;}
+  .view > *{grid-column:1/-1;}
+  .view > .list-card, .view > .contact-row{grid-column:auto;}
+  .view:has(.tabbar){display:block; max-width:760px;}
+
+  .hero{margin-top:20px; padding:48px 40px;}
+  .hero h1{font-size:36px;}
+  .hero p{font-size:15px; max-width:620px;}
+  .section-head h2{font-size:19px;}
+  .sambutan-wrap{padding:24px; gap:28px;}
+  .sambutan-wrap .sambutan-text{font-size:14px;}
+  .sambutan-wrap .sambutan-photo{width:240px;}
+  .stat b{font-size:24px;} .stat span{font-size:12px;}
+  .hscroll{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); overflow:visible;}
+  .card-news{min-width:0; max-width:none; cursor:pointer;}
+  .card-news .thumb{height:150px;}
+  .card-news h3{font-size:14px;}
+  .card-mitra.hs{min-width:0; max-width:none;}
+  .list-card{cursor:pointer;}
+  .list-card .thumb{width:120px; height:100px;}
+  .list-card h3{font-size:14.5px;} .list-card p{font-size:12.5px;}
+  .chip-row{flex-wrap:wrap;}
+  .chip, .more, .contact-row{cursor:pointer;}
+  .struktur-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));}
+  .mitra-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));}
+  .gal-grid{grid-template-columns:repeat(5,1fr);}
+  .map-wrap iframe{height:340px;}
+
+  .overlay, #lightbox, #shareSheet{max-width:none;}
+  .overlay-body > *:not(.detail-cover-45){width:100%; max-width:820px; margin-left:auto; margin-right:auto;}
+  .detail-cover{display:block; height:420px; margin-top:20px; border-radius:16px;}
+  .detail-pad h1{font-size:26px;}
+  .detail-pad .content{font-size:15px;}
+  #shareSheet .share-panel{max-width:460px; margin:0 auto;}
+  #toast{bottom:32px;}
+}
 </style>
 <meta name="google-site-verification" content="yjbQ3Bfz60XQajxiFcqFOhrEgsvz_onV27K3MYoDHFc" />
-<link rel="icon" type="image/x-icon" href="favicon.ico">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
-<link rel="icon" type="image/png" sizes="512x512" href="favicon-512.png">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 </head>
 <body>
 <div class="stage">
@@ -799,7 +860,7 @@ function toRichHtml(raw){
   raw = (raw||'').toString();
   if(!raw.trim()) return '';
   if(/<[a-z][\s\S]*>/i.test(raw)) return raw;
-  const escaped = esc(raw).trim();
+  const escaped = esc(raw.replace(/\\n/g,'\n')).trim();
   return escaped.split(/\n{2,}/).map(par=>`<p>${par.replace(/\n/g,'<br>')}</p>`).join('');
 }
 function fmtDate(d){
@@ -854,7 +915,7 @@ function resizeImageSquare(file, size=500, quality=0.8){
     reader.readAsDataURL(file);
   });
 }
-function scrollTop(){ document.getElementById('phoneScroll').scrollTop=0; }
+function scrollTop(){ window.scrollTo(0,0); }
 
 /* ================= RENDER: SHELL ================= */
 function applyTheme(){
@@ -1082,7 +1143,7 @@ function openNews(id){
       <div class="content">${toRichHtml(n.content)}</div>
     </div>`;
   _shareData = { title:n.title, text:(n.title+' — '+(CFG.orgName||'')), url:buildShareUrl('berita', n.id) };
-  history.replaceState(null,'',location.pathname+'#berita-'+n.id);
+  history.replaceState(null,'','/berita/'+n.id);
   openOverlay();
 }
 
@@ -1120,7 +1181,7 @@ function openActivity(id){
     </div>` : ''}
   `;
   _shareData = { title:a.title, text:(a.title+' — '+(CFG.orgName||'')), url:buildShareUrl('kegiatan', a.id) };
-  history.replaceState(null,'',location.pathname+'#kegiatan-'+a.id);
+  history.replaceState(null,'','/kegiatan/'+a.id);
   openOverlay();
 }
 
@@ -1161,7 +1222,7 @@ function openMitra(id){
       </div>` : ''}
     </div>`;
   _shareData = { title:m.name, text:(m.name+' — '+(CFG.orgName||'')), url:buildShareUrl('mitra', m.id) };
-  history.replaceState(null,'',location.pathname+'#mitra-'+m.id);
+  history.replaceState(null,'','/mitra/'+m.id);
   openOverlay();
 }
 
@@ -1215,17 +1276,17 @@ async function submitContact(){
 }
 
 /* ================= OVERLAY / LIGHTBOX ================= */
-function openOverlay(){ document.getElementById('overlayDetail').classList.add('open'); }
+function openOverlay(){ document.getElementById('overlayBody').scrollTop=0; document.getElementById('overlayDetail').classList.add('open'); }
 function closeOverlay(){
   document.getElementById('overlayDetail').classList.remove('open');
-  if(/^#(berita|kegiatan|mitra)-/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
+  if(/^\/(berita|kegiatan|mitra)\//.test(location.pathname)) history.replaceState(null,'','/');
   _shareData = null;
 }
 
 /* ================= SHARE ================= */
 let _shareData = null;
 function buildShareUrl(type, id){
-  return location.origin + location.pathname + '#' + type + '-' + id;
+  return location.origin + '/' + type + '/' + encodeURIComponent(id);
 }
 function shareNews(id){
   const n = NEWS.find(x=>x.id===id); if(!n) return;
@@ -1237,7 +1298,7 @@ function shareActivity(id){
 }
 function shareCurrent(){
   if(_shareData) openShareSheet(_shareData);
-  else openShareSheet({ title:CFG.orgName||'PK KNPI Cibinong', text:CFG.orgName||'', url:location.origin+location.pathname });
+  else openShareSheet({ title:CFG.orgName||'PK KNPI Cibinong', text:CFG.orgName||'', url:location.origin+'/beranda' });
 }
 async function openShareSheet(data){
   _shareData = data;
