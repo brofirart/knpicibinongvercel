@@ -472,7 +472,21 @@ body:has(.overlay.open){overflow:hidden;}
   #shareSheet .share-panel{max-width:460px; margin:0 auto;}
   #toast{bottom:32px;}
 }
+.icon-mini svg{width:14px; height:14px;}
+.search-box{margin:0 16px 10px;}
+.search-box input{width:100%; border:1.5px solid var(--border); border-radius:12px; padding:11px 14px; font:inherit; font-size:13px; background:var(--surface); color:var(--text);}
+.search-box input:focus{outline:none; border-color:var(--primary);}
+#newsList{display:grid; grid-template-columns:minmax(0,1fr);}
+.agenda{margin:0 16px 12px; padding:14px; border-radius:16px; background:var(--surface); border:1px solid var(--border); cursor:pointer;}
+.agenda h3{font-size:13.5px; margin-bottom:3px;}
+.agenda small{display:block; font-size:11px; color:var(--muted); margin-bottom:10px;}
+.countdown{display:flex; gap:7px;}
+.countdown div{flex:1; text-align:center; padding:7px 2px; border-radius:10px; background:var(--surface-2); font-size:9.5px; font-weight:600; color:var(--muted);}
+.countdown b{display:block; font-family:'Poppins'; font-size:17px; color:var(--primary);}
+@media (min-width:768px){ #newsList{grid-template-columns:1fr 1fr; align-items:start;} #newsList > .empty{grid-column:1/-1;} }
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0B3D91">
 <meta name="google-site-verification" content="yjbQ3Bfz60XQajxiFcqFOhrEgsvz_onV27K3MYoDHFc" />
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
@@ -990,6 +1004,43 @@ function render(){
   else if(page==='admin') v.innerHTML = viewAdmin();
 }
 
+/* ================= AGENDA ================= */
+function upcoming(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  return ACT.filter(a=>a.date && new Date(a.date+'T00:00:00')>=today).sort((a,b)=>a.date.localeCompare(b.date));
+}
+function countdownHtml(date){
+  const ms = new Date(date+'T00:00:00') - Date.now();
+  if(ms<=0) return '<div><b>Hari ini</b>kegiatan berlangsung</div>';
+  const t = Math.floor(ms/1000);
+  return [[Math.floor(t/86400),'Hari'],[Math.floor(t/3600)%24,'Jam'],[Math.floor(t/60)%60,'Menit'],[t%60,'Detik']]
+    .map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join('');
+}
+function agendaHtml(limit, showEmpty){
+  const list = upcoming().slice(0,limit);
+  if(!list.length && !showEmpty) return '';
+  return `<div class="section"><div class="section-head"><h2>Agenda Mendatang</h2></div></div>` +
+    (list.map(a=>`<div class="agenda" onclick="openActivity('${a.id}')"><h3>${esc(a.title)}</h3><small>${fmtDate(a.date)} &bull; ${esc(a.location)}</small><div class="countdown" data-date="${esc(a.date)}">${countdownHtml(a.date)}</div></div>`).join('')
+    || '<div class="empty">Belum ada agenda mendatang.</div>');
+}
+setInterval(()=>document.querySelectorAll('.countdown').forEach(el=>el.innerHTML=countdownHtml(el.dataset.date)), 1000);
+
+/* ================= PASANG APLIKASI (PWA) ================= */
+let installEvent = null;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); installEvent=e; if(page==='beranda') render(); });
+window.addEventListener('appinstalled', ()=>{ installEvent=null; if(page==='beranda') render(); });
+async function installApp(){
+  if(installEvent){ installEvent.prompt(); await installEvent.userChoice; installEvent=null; render(); }
+  else alert('Di Safari, ketuk tombol Bagikan lalu pilih "Tambah ke Layar Utama".');
+}
+function installHtml(){
+  if(isInstalled() || !(installEvent || isIOS)) return '';
+  return `<div style="padding:0 16px 12px"><button class="btn btn-outline btn-block" onclick="installApp()">${ICONS.phone} Pasang Aplikasi</button></div>`;
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(console.error);
+
 /* ================= BERANDA ================= */
 function viewBeranda(){
   const latestNews = [...NEWS].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,4);
@@ -1005,6 +1056,9 @@ function viewBeranda(){
       <button class="btn btn-ghost" onclick="go('kegiatan')">${ICONS.activity} Kegiatan</button>
     </div>
   </div>
+
+  ${installHtml()}
+  ${agendaHtml(2)}
 
   ${(CFG.sambutanFoto || (CFG.sambutanTeks && CFG.sambutanTeks.trim())) ? `
   <div class="section"><div class="section-head"><h2>${esc(CFG.sambutanJudul||'Sambutan Ketua')}</h2></div></div>
@@ -1118,13 +1172,21 @@ function setAboutTab(t){ aboutTab=t; render(); }
 /* ================= BERITA ================= */
 function viewBerita(){
   const cats = ['Semua', ...new Set(NEWS.map(n=>n.category))];
-  const filtered = (window._newsFilter && window._newsFilter!=='Semua') ? NEWS.filter(n=>n.category===window._newsFilter) : NEWS;
-  const sorted=[...filtered].sort((a,b)=>new Date(b.date)-new Date(a.date));
   window._newsFilter = window._newsFilter || 'Semua';
   return `
   <div class="section"><div class="section-head"><h2>Berita &amp; Pengumuman</h2></div></div>
+  <div class="search-box"><input type="search" placeholder="Cari berita..." aria-label="Cari berita" value="${esc(newsQuery)}" oninput="searchNews(this.value)"></div>
   <div class="chip-row">${cats.map(c=>`<div class="chip ${window._newsFilter===c?'active':''}" onclick="filterNews('${c}')">${esc(c)}</div>`).join('')}</div>
-  ${sorted.map(n=>`
+  <div id="newsList">${newsListHtml()}</div>
+  `;
+}
+let newsQuery = '';
+function newsListHtml(){
+  const q = newsQuery.trim().toLowerCase();
+  const sorted = NEWS.filter(n=>(window._newsFilter==='Semua' || n.category===window._newsFilter) &&
+    (!q || [n.title,n.excerpt,n.category,n.content].join(' ').replace(/<[^>]*>|&nbsp;/g,' ').toLowerCase().includes(q)))
+    .sort((a,b)=>new Date(b.date)-new Date(a.date));
+  return `${sorted.map(n=>`
     <div class="list-card" onclick="openNews('${n.id}')">
       <img class="thumb" src="${n.image}">
       <div class="info">
@@ -1133,9 +1195,9 @@ function viewBerita(){
         <p>${esc(n.excerpt)}</p>
         <div class="meta">${fmtDate(n.date)}<button class="icon-mini" style="width:22px;height:22px;margin-left:auto" onclick="event.stopPropagation(); shareNews('${n.id}')" title="Bagikan">${ICONS.share}</button></div>
       </div>
-    </div>`).join('') || '<div class="empty"><b>Belum ada berita</b>Nantikan kabar terbaru dari kami.</div>'}
-  `;
+    </div>`).join('') || `<div class="empty"><b>${q?'Berita tidak ditemukan':'Belum ada berita'}</b>${q?'Coba kata kunci lain.':'Nantikan kabar terbaru dari kami.'}</div>`}`;
 }
+function searchNews(v){ newsQuery=v; document.getElementById('newsList').innerHTML=newsListHtml(); }
 function filterNews(c){ window._newsFilter=c; render(); }
 function openNews(id){
   const n = NEWS.find(x=>x.id===id); if(!n) return;
@@ -1158,6 +1220,8 @@ function viewKegiatan(){
   const sorted=[...ACT].sort((a,b)=>new Date(b.date)-new Date(a.date));
   return `
   <div class="section"><div class="section-head"><h2>Kegiatan Kami</h2></div></div>
+  ${agendaHtml(5,true)}
+  <div class="section"><div class="section-head"><h2>Semua Kegiatan</h2></div></div>
   ${sorted.map(a=>`
     <div class="list-card" onclick="openActivity('${a.id}')">
       <img class="thumb" src="${a.cover}">
@@ -1959,6 +2023,10 @@ async function deleteMsg(id){
 /* ================= INIT ================= */
 (async function init(){
   await loadAll();
+  if(!navigator.onLine){
+    NEWS=[]; ACT=[]; MITRA=[]; toast('Anda sedang offline');
+    window.addEventListener('online', ()=>location.reload(), {once:true});
+  }
   watchAuth();
   const h = location.hash;
   if(h === SECRET_HASH){
