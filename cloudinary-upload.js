@@ -25,6 +25,18 @@
     }
   }
 
-  window.resizeImage = async (...a) => unggah(await kecilkan(...a));
+  // PNG berukuran kecil (logo) tetap PNG agar latar transparannya tidak menjadi hitam.
+  async function kecilkanPng(file, maxDim) {
+    const img = await createImageBitmap(file);
+    const skala = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * skala);
+    canvas.height = Math.round(img.height * skala);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/png');
+  }
+
+  window.resizeImage = async (file, maxDim = 900, quality) => unggah(
+    file.type === 'image/png' && maxDim <= 300 ? await kecilkanPng(file, maxDim) : await kecilkan(file, maxDim, quality));
   window.resizeImageSquare = async (...a) => unggah(await persegi(...a));
 })();
