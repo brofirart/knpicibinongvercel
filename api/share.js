@@ -21,6 +21,7 @@ async function load(key) {
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plain = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 const BITMAP = /data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)/;
+const REMOTE = /https:\/\/res\.cloudinary\.com\/[^"'\s<>]+/;
 
 module.exports = async (req, res) => {
   const { type, id, img } = req.query;
@@ -34,9 +35,11 @@ module.exports = async (req, res) => {
 
   // Foto sampul; bila tidak ada, foto pertama di dalam isi
   const found = item && [item.image, item.cover, item.content, item.caption, ...(item.photos || [])]
-    .map(s => BITMAP.exec(s || '')).find(Boolean);
+    .map(s => BITMAP.exec(s || '') || REMOTE.exec(s || '')).find(Boolean);
+  const remote = found && !found[1] ? found[0] : null;
 
   if (img) {
+    if (remote) { res.writeHead(302, { Location: remote }); return res.end(); }
     if (!found) { res.writeHead(302, { Location: '/favicon-512.png' }); return res.end(); }
     res.setHeader('Content-Type', found[1]);
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
@@ -48,7 +51,7 @@ module.exports = async (req, res) => {
   const desc = plain(item ? item.excerpt || item.desc || item.caption || item.content : cfg && cfg.heroSubtitle).slice(0, 160)
     || 'Portal resmi ' + org;
   const url = origin + (known ? '/' + type + '/' + encodeURIComponent(id) : '/beranda');
-  const image = origin + (found ? '/api/share?type=' + type + '&id=' + encodeURIComponent(id) + '&img=1' : '/favicon-512.png');
+  const image = remote || origin + (found ? '/api/share?type=' + type + '&id=' + encodeURIComponent(id) + '&img=1' : '/favicon-512.png');
   const target = known ? '/#' + type + '-' + encodeURIComponent(id) : '/';
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
