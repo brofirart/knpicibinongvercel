@@ -699,10 +699,11 @@ window.storage = {
       }
       if(data.value === null || data.value === undefined) return null;
       return { key, value: data.value, shared: true };
-    }catch(e){ console.error('storage.get error', e); return null; }
+    }catch(e){ console.error('storage.get error', e); throw e; }
   },
   async set(key, value){
     try{
+      if(LOAD_FAILED) throw new Error('data belum termuat, muat ulang halaman dulu');
       const str = typeof value === 'string' ? value : JSON.stringify(value);
       // Hapus dulu chunk lama (kalau sebelumnya dokumen ini pernah di-chunk
       // dengan jumlah lebih banyak), supaya tidak ada sisa data basi.
@@ -730,7 +731,7 @@ window.storage = {
         await batch.commit();
       }
       return { key, value, shared: true };
-    }catch(e){ console.error('storage.set error', e); toast && toast('Gagal menyimpan: ' + (e.message||e)); return null; }
+    }catch(e){ console.error('storage.set error', e); throw e; }
   },
   async delete(key){
     try{
@@ -923,29 +924,37 @@ let lbList = []; let lbIdx = 0;
 let editingNews = null, editingAct = null, editingPerson = null, editingMitra = null;
 
 /* ================= STORAGE ================= */
+let LOAD_FAILED = false;
+let SAVED = {}; // salinan data terakhir yang pasti tersimpan di server
 async function loadAll(){
-  try{
-    const c = await window.storage.get('site-config', true);
-    CFG = c ? {...defaultConfig(), ...JSON.parse(c.value)} : defaultConfig();
-  }catch(e){ CFG = defaultConfig(); }
-  try{
-    const n = await window.storage.get('news-data', true);
-    NEWS = n ? JSON.parse(n.value) : seedNews();
-  }catch(e){ NEWS = seedNews(); }
-  try{
-    const a = await window.storage.get('activity-data', true);
-    ACT = a ? JSON.parse(a.value) : seedActivity();
-  }catch(e){ ACT = seedActivity(); }
-  try{
-    const g = await window.storage.get('mitra-data', true);
-    MITRA = g ? JSON.parse(g.value) : seedMitra();
-  }catch(e){ MITRA = seedMitra(); }
-
+  const ambil = async (key, awal, kosong) => {
+    try{
+      const r = await window.storage.get(key, true);
+      return r ? JSON.parse(r.value) : awal();
+    }catch(e){ console.error(e); LOAD_FAILED = true; return kosong; }
+  };
+  CFG = {...defaultConfig(), ...await ambil('site-config', ()=>({}), {})};
+  NEWS = await ambil('news-data', seedNews, []);
+  ACT = await ambil('activity-data', seedActivity, []);
+  MITRA = await ambil('mitra-data', seedMitra, []);
+  SAVED = JSON.parse(JSON.stringify({'site-config':CFG, 'news-data':NEWS, 'activity-data':ACT, 'mitra-data':MITRA}));
 }
-async function saveConfig(){ try{ await window.storage.set('site-config', JSON.stringify(CFG), true); }catch(e){ toast('Gagal menyimpan (offline?)'); } }
-async function saveNews(){ try{ await window.storage.set('news-data', JSON.stringify(NEWS), true); }catch(e){ toast('Gagal menyimpan'); } }
-async function saveAct(){ try{ await window.storage.set('activity-data', JSON.stringify(ACT), true); }catch(e){ toast('Gagal menyimpan'); } }
-async function saveMitra(){ try{ await window.storage.set('mitra-data', JSON.stringify(MITRA), true); }catch(e){ toast('Gagal menyimpan'); } }
+/* Bila gagal: tampilkan pesan, kembalikan data lama, dan hentikan proses agar form tetap terbuka. */
+async function simpan(key, data, pulihkan){
+  try{
+    const json = JSON.stringify(data);
+    await window.storage.set(key, json, true);
+    SAVED[key] = JSON.parse(json);
+  }catch(e){
+    pulihkan(JSON.parse(JSON.stringify(SAVED[key])));
+    toast('Gagal menyimpan: ' + (e.message || e));
+    throw e;
+  }
+}
+const saveConfig = () => simpan('site-config', CFG, v=>CFG=v);
+const saveNews = () => simpan('news-data', NEWS, v=>NEWS=v);
+const saveAct = () => simpan('activity-data', ACT, v=>ACT=v);
+const saveMitra = () => simpan('mitra-data', MITRA, v=>MITRA=v);
 async function loadMsg(){
   try{
     const lama = await window.storage.get('messages-data', true);
@@ -962,9 +971,9 @@ let justRead = new Set();
 function markRead(){
   if(!unread()) return;
   MSG.forEach(m=>{ if(!m.read){ justRead.add(m.id); m.read=true; } });
-  window.storage.set('pesan-dibaca', JSON.stringify(MSG.map(m=>m.id)));
+  window.storage.set('pesan-dibaca', JSON.stringify(MSG.map(m=>m.id))).catch(console.error);
 }
-async function saveMsg(){ try{ await window.storage.set('messages-data', JSON.stringify(MSG.filter(m=>!m.baru).map(({read,...m})=>m)), true); }catch(e){ toast('Gagal menyimpan'); } }
+async function saveMsg(){ try{ await window.storage.set('messages-data', JSON.stringify(MSG.filter(m=>!m.baru).map(({read,...m})=>m)), true); }catch(e){ toast('Gagal menyimpan'); throw e; } }
 
 /* ================= HELPERS ================= */
 function esc(s){ return (s||'').toString().replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
@@ -1359,7 +1368,7 @@ function openNews(id){
       <div class="content">${toRichHtml(n.content)}</div>
     </div>`;
   _shareData = { title:n.title, text:(n.title+' — '+(CFG.orgName||'')), url:buildShareUrl('berita', n.id) };
-  history.replaceState(null,'','/berita/'+n.id);
+  pushDetail('/berita/'+n.id);
   openOverlay();
 }
 
@@ -1399,7 +1408,7 @@ function openActivity(id){
     </div>` : ''}
   `;
   _shareData = { title:a.title, text:(a.title+' — '+(CFG.orgName||'')), url:buildShareUrl('kegiatan', a.id) };
-  history.replaceState(null,'','/kegiatan/'+a.id);
+  pushDetail('/kegiatan/'+a.id);
   openOverlay();
 }
 
@@ -1440,7 +1449,7 @@ function openMitra(id){
       </div>` : ''}
     </div>`;
   _shareData = { title:m.name, text:(m.name+' — '+(CFG.orgName||'')), url:buildShareUrl('mitra', m.id) };
-  history.replaceState(null,'','/mitra/'+m.id);
+  pushDetail('/mitra/'+m.id);
   openOverlay();
 }
 
@@ -1460,7 +1469,7 @@ function viewKontak(){
     <div class="cico">${ICONS.ig}</div>
     <div class="ctext"><b>Instagram</b><span>@${esc(CFG.ig)}</span></div>
   </div>
-  <div class="contact-row" onclick="window.open('https://facebook.com/${esc(CFG.fb)}','_blank')">
+  <div class="contact-row" onclick="window.open('https://www.facebook.com/search/top?q=${encodeURIComponent(CFG.fb).replace(/'/g,'%27')}','_blank')">
     <div class="cico">${ICONS.fb}</div>
     <div class="ctext"><b>Facebook</b><span>${esc(CFG.fb)}</span></div>
   </div>
@@ -1495,10 +1504,23 @@ async function submitContact(){
 }
 
 /* ================= OVERLAY / LIGHTBOX ================= */
+function pushDetail(url){
+  history[history.state && history.state.detail ? 'replaceState' : 'pushState']({detail:true}, '', url);
+}
+window.addEventListener('popstate', e=>{
+  const st = e.state || {};
+  if(!st.lb) document.getElementById('lightbox').classList.remove('show');
+  if(!st.detail){
+    document.getElementById('overlayDetail').classList.remove('open');
+    document.getElementById('shareSheet').classList.remove('show');
+    _shareData = null;
+  }
+});
 function openOverlay(){ document.getElementById('overlayBody').scrollTop=0; document.getElementById('overlayDetail').classList.add('open'); }
 function closeOverlay(){
   document.getElementById('overlayDetail').classList.remove('open');
-  if(/^\/(berita|kegiatan|mitra)\//.test(location.pathname)) history.replaceState(null,'','/');
+  if(history.state && history.state.detail) history.back();
+  else if(/^\/(berita|kegiatan|mitra)\//.test(location.pathname)) history.replaceState(null,'','/');
   _shareData = null;
 }
 
@@ -1577,8 +1599,12 @@ function openLightbox(list, idx, cap){
   document.getElementById('lbImg').src = lbList[lbIdx];
   document.getElementById('lbCap').textContent = cap||'';
   document.getElementById('lightbox').classList.add('show');
+  if(!(history.state && history.state.lb)) history.pushState({...history.state, lb:true}, '');
 }
-function closeLightbox(){ document.getElementById('lightbox').classList.remove('show'); }
+function closeLightbox(){
+  document.getElementById('lightbox').classList.remove('show');
+  if(history.state && history.state.lb) history.back();
+}
 function lbNav(dir){
   lbIdx = (lbIdx + dir + lbList.length) % lbList.length;
   document.getElementById('lbImg').src = lbList[lbIdx];
@@ -2194,15 +2220,24 @@ async function deleteMsg(id){
   render();
 }
 
+/* ================= KONFIRMASI HAPUS ================= */
+Object.entries({deleteNews:'berita', deleteAct:'kegiatan', deleteMitra:'mitra', removePerson:'pengurus', deleteMsg:'pesan'}).forEach(([fn, nama])=>{
+  const asli = window[fn];
+  window[fn] = (...a) => { if(confirm('Hapus ' + nama + ' ini? Tindakan ini tidak bisa dibatalkan.')) return asli(...a); };
+});
+
 /* ================= INIT ================= */
 (async function init(){
   await loadAll();
-  if(!navigator.onLine){
-    NEWS=[]; ACT=[]; MITRA=[]; toast('Anda sedang offline');
+  if(!navigator.onLine) LOAD_FAILED = true;
+  if(LOAD_FAILED){
+    document.getElementById('view').insertAdjacentHTML('beforebegin',
+      '<div class="card" role="alert" style="margin-top:14px"><p><b>Data gagal dimuat.</b> Periksa koneksi internet, lalu muat ulang.</p><button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="location.reload()">Muat ulang</button></div>');
     window.addEventListener('online', ()=>location.reload(), {once:true});
   }
   watchAuth();
   const h = location.hash;
+  if(/^#(berita|kegiatan|mitra)-/.test(h)) history.replaceState(null,'','/');
   if(h === SECRET_HASH){
     page = 'admin'; history.replaceState(null,'',location.pathname); render();
   } else if(h.startsWith('#berita-')){
