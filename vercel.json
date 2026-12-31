@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/:type(berita|kegiatan|mitra)/:id", "destination": "/api/share?type=:type&id=:id" },
+    { "source": "/beranda", "destination": "/api/share" }
+  ]
+}
