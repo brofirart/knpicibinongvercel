@@ -7,6 +7,8 @@
     .ft h3{color:#fff;font-size:16px;margin:0 0 6px}
     .ft h4{color:var(--accent);font-size:12.5px;margin:0 0 6px}
     .ft p{margin:0}
+    #logoBadge:has(img),.side-brand .logo-badge:has(img){background:none;border-radius:0}
+    #logoBadge img,.side-brand .logo-badge img{object-fit:contain}
     .ft-logo{margin-bottom:10px;color:#fff;font-weight:800;font-size:22px}
     .ft-logo img{display:block;width:auto;height:auto;max-width:140px;max-height:80px}
     .ft a,.ft button{display:block;color:inherit;background:none;border:0;padding:3px 0;font:inherit;text-decoration:none;cursor:pointer;text-align:left;overflow-wrap:anywhere}
