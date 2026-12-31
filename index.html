@@ -534,6 +534,7 @@ body:has(.overlay.open){overflow:hidden;}
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script>
 /* ================= PENYIMPANAN DATA (FIREBASE FIRESTORE) =================
    Situs ini awalnya dibuat sebagai Claude Artifact yang memakai
@@ -706,7 +707,7 @@ const THEMES = [
   {id:'maroon-emas', name:'Maroon Emas', colors:['#7A1220','#9E2233','#D4AF37']},
 ];
 
-const ADMIN_PASSWORD = "knpicibinong2026";
+const ADMIN_UID = "y8gCD3qYG6R8HSsgdgZzyC8U3jl1";
 
 function placeholderImg(text, c1, c2){
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${c1}'/><stop offset='1' stop-color='${c2}'/></linearGradient></defs><rect width='400' height='300' fill='url(#g)'/><circle cx='330' cy='40' r='70' fill='rgba(255,255,255,.08)'/><circle cx='40' cy='270' r='90' fill='rgba(255,255,255,.07)'/><text x='200' y='160' font-family='sans-serif' font-size='22' fill='rgba(255,255,255,.92)' text-anchor='middle' font-weight='700'>${text}</text></svg>`;
@@ -839,16 +840,21 @@ async function loadAll(){
     const g = await window.storage.get('mitra-data', true);
     MITRA = g ? JSON.parse(g.value) : seedMitra();
   }catch(e){ MITRA = seedMitra(); }
-  try{
-    const m = await window.storage.get('messages-data', true);
-    MSG = m ? JSON.parse(m.value) : [];
-  }catch(e){ MSG = []; }
+
 }
 async function saveConfig(){ try{ await window.storage.set('site-config', JSON.stringify(CFG), true); }catch(e){ toast('Gagal menyimpan (offline?)'); } }
 async function saveNews(){ try{ await window.storage.set('news-data', JSON.stringify(NEWS), true); }catch(e){ toast('Gagal menyimpan'); } }
 async function saveAct(){ try{ await window.storage.set('activity-data', JSON.stringify(ACT), true); }catch(e){ toast('Gagal menyimpan'); } }
 async function saveMitra(){ try{ await window.storage.set('mitra-data', JSON.stringify(MITRA), true); }catch(e){ toast('Gagal menyimpan'); } }
-async function saveMsg(){ try{ await window.storage.set('messages-data', JSON.stringify(MSG), true); }catch(e){ toast('Gagal menyimpan'); } }
+async function loadMsg(){
+  try{
+    const lama = await window.storage.get('messages-data', true);
+    const snap = await _fbDb.collection('pesan').get();
+    MSG = (lama ? JSON.parse(lama.value) : []).concat(snap.docs.map(d=>({...d.data(), id:d.id, baru:true})))
+      .sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  }catch(e){ console.error(e); toast('Gagal memuat pesan'); }
+}
+async function saveMsg(){ try{ await window.storage.set('messages-data', JSON.stringify(MSG.filter(m=>!m.baru)), true); }catch(e){ toast('Gagal menyimpan'); } }
 
 /* ================= HELPERS ================= */
 function esc(s){ return (s||'').toString().replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
@@ -1269,8 +1275,9 @@ async function submitContact(){
   const phone = document.getElementById('ctPhone').value.trim();
   const msg = document.getElementById('ctMsg').value.trim();
   if(!name || !msg){ toast('Nama dan pesan wajib diisi'); return; }
-  MSG.unshift({id:uid(), name, phone, message:msg, date:new Date().toISOString(), read:false});
-  await saveMsg();
+  try{
+    await _fbDb.collection('pesan').add({name:name.slice(0,100), phone:phone.slice(0,100), message:msg.slice(0,2000), date:new Date().toISOString()});
+  }catch(e){ console.error(e); toast('Pesan gagal terkirim, coba lagi'); return; }
   toast('Pesan terkirim, terima kasih!');
   render();
 }
@@ -1372,8 +1379,9 @@ function viewAdmin(){
     <div class="lock-screen">
       <div class="li">${ICONS.lock}</div>
       <h2 style="font-size:16px; margin-bottom:6px;">Panel Admin</h2>
-      <p style="font-size:12px; color:var(--muted); margin-bottom:20px;">Masukkan kata sandi untuk mengelola konten situs.</p>
-      <div class="field" style="text-align:left"><input type="password" id="adminPass" placeholder="Kata sandi admin"></div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:20px;">Masuk dengan akun admin untuk mengelola konten situs.</p>
+      <div class="field" style="text-align:left"><input type="email" id="adminEmail" placeholder="Email admin" autocomplete="username"></div>
+      <div class="field" style="text-align:left"><input type="password" id="adminPass" placeholder="Kata sandi" autocomplete="current-password" onkeydown="if(event.key==='Enter') tryLogin()"></div>
       <button class="btn btn-primary btn-block" onclick="tryLogin()">Masuk</button>
     </div>`;
   }
@@ -1388,12 +1396,23 @@ function viewAdmin(){
   `;
 }
 function setAdminTab(t){ adminTab=t; editingNews=null; editingAct=null; editingPerson=null; editingMitra=null; render(); }
-function tryLogin(){
-  const v = document.getElementById('adminPass').value;
-  if(v===ADMIN_PASSWORD){ adminAuthed=true; toast('Berhasil masuk'); render(); }
-  else toast('Kata sandi salah');
+async function tryLogin(){
+  const email = document.getElementById('adminEmail').value.trim();
+  const pass = document.getElementById('adminPass').value;
+  if(!email || !pass){ toast('Email dan kata sandi wajib diisi'); return; }
+  try{ await firebase.auth().signInWithEmailAndPassword(email, pass); }
+  catch(e){ console.error(e); toast('Email atau kata sandi salah'); }
 }
-function adminLogout(){ adminAuthed=false; go('beranda'); }
+async function adminLogout(){ await firebase.auth().signOut(); go('beranda'); }
+function watchAuth(){
+  firebase.auth().onAuthStateChanged(async user=>{
+    const wasAuthed = adminAuthed;
+    adminAuthed = !!user && user.uid === ADMIN_UID;
+    if(user && !adminAuthed){ toast('Akun ini bukan admin'); firebase.auth().signOut(); return; }
+    if(adminAuthed) await loadMsg(); else MSG = [];
+    if(page==='admin' && (adminAuthed || wasAuthed)) render();
+  });
+}
 
 function renderAdminTab(){
   if(adminTab==='berita') return adminBerita();
@@ -1927,11 +1946,20 @@ function adminPesan(){
     </div>`).join('') : '<div class="empty"><b>Belum ada pesan</b>Pesan dari pengunjung akan tampil di sini.</div>'}
   `;
 }
-async function deleteMsg(id){ MSG = MSG.filter(m=>m.id!==id); await saveMsg(); render(); }
+async function deleteMsg(id){
+  const m = MSG.find(x=>x.id===id); if(!m) return;
+  MSG = MSG.filter(x=>x!==m);
+  try{
+    if(m.baru) await _fbDb.collection('pesan').doc(id).delete(); else await saveMsg();
+    toast('Pesan dihapus');
+  }catch(e){ toast('Gagal menghapus'); await loadMsg(); }
+  render();
+}
 
 /* ================= INIT ================= */
 (async function init(){
   await loadAll();
+  watchAuth();
   const h = location.hash;
   if(h === SECRET_HASH){
     page = 'admin'; history.replaceState(null,'',location.pathname); render();
