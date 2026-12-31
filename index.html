@@ -429,7 +429,7 @@ body:has(.overlay.open){overflow:hidden;}
   .stage{background:var(--bg);}
   .phone{max-width:none; box-shadow:none;}
   .topbar{height:68px; padding:0 max(16px, calc((100% - 1100px)/2 + 16px));}
-  .brand{max-width:calc(100% - 470px);}
+  .brand{max-width:calc(100% - 520px);}
   .bottomnav{position:fixed; top:0; bottom:auto; left:auto; right:max(12px, calc((100% - 1100px)/2 + 12px)); height:68px; padding:0; gap:2px; background:none; border:0; align-items:center;}
   .navbtn{flex:none; width:74px; color:rgba(255,255,255,.75); border-radius:10px;}
   .navbtn span{font-size:11px;}
@@ -484,7 +484,48 @@ body:has(.overlay.open){overflow:hidden;}
 .countdown div{flex:1; text-align:center; padding:7px 2px; border-radius:10px; background:var(--surface-2); font-size:9.5px; font-weight:600; color:var(--muted);}
 .countdown b{display:block; font-family:'Poppins'; font-size:17px; color:var(--primary);}
 @media (min-width:768px){ #newsList{grid-template-columns:1fr 1fr; align-items:start;} #newsList > .empty{grid-column:1/-1;} }
+/* ===== SLIDER BERITA ===== */
+.slider{margin:14px 16px 0; position:relative;}
+.slides{display:flex; overflow-x:auto; scroll-snap-type:x mandatory; border-radius:20px;}
+.slide{flex:0 0 100%; scroll-snap-align:start; position:relative; aspect-ratio:16/10; cursor:pointer; background:var(--surface-2);}
+.slide img{width:100%; height:100%; object-fit:cover;}
+.slide div{position:absolute; left:0; right:0; bottom:0; padding:44px 16px 26px; color:#fff; background:linear-gradient(to top,rgba(4,8,18,.9),transparent);}
+.slide h2{font-size:15px; line-height:1.3; margin-top:6px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+.dots-nav{position:absolute; bottom:10px; left:0; right:0; display:flex; justify-content:center; gap:5px;}
+.dots-nav button{width:7px; height:7px; border-radius:7px; border:0; background:rgba(255,255,255,.5); transition:width .2s;}
+.dots-nav button.on{width:18px; background:var(--accent);}
+/* ===== LOADING ===== */
+.sk{margin:14px 16px 0; border-radius:16px; height:96px; background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface) 50%,var(--surface-2) 75%); background-size:200% 100%; animation:sk 1.3s linear infinite;}
+.sk.big{height:220px;}
+@keyframes sk{to{background-position:-200% 0;}}
+/* ===== BAGAN STRUKTUR ===== */
+.org{padding:0 16px 16px;}
+.org-level{display:flex; flex-wrap:wrap; justify-content:center; gap:10px; padding-top:12px; position:relative; border-top:2px solid var(--border);}
+.org-level .person{width:calc(50% - 5px); position:relative;}
+.org-level .person::before{content:""; position:absolute; bottom:100%; left:50%; height:12px; border-left:2px solid var(--border);}
+.org-level:first-child{border-top:0; padding-top:0;}
+.org-level:first-child .person{border:2px solid var(--primary);}
+.org-level:first-child .person::before{display:none;}
+.org-level + .org-level{margin-top:22px;}
+.org-level + .org-level::before{content:""; position:absolute; left:50%; bottom:calc(100% + 2px); height:22px; border-left:2px solid var(--border);}
+/* ===== MODE GELAP ===== */
+:root[data-mode="dark"]{color-scheme:dark; --bg:#0E131D; --surface:#182030; --surface-2:#222C40; --text:#E8ECF4; --muted:#9AA6BA; --border:#2C374D;}
+:root[data-mode="dark"] .card h3, :root[data-mode="dark"] .stat b, :root[data-mode="dark"] .countdown b, :root[data-mode="dark"] .badge, :root[data-mode="dark"] .section-head .more, :root[data-mode="dark"] .contact-row .cico, :root[data-mode="dark"] .misi-num, :root[data-mode="dark"] .detail-pad .content h3, :root[data-mode="dark"] .detail-pad .content a, :root[data-mode="dark"] .sambutan-wrap .sambutan-text h3, :root[data-mode="dark"] .rte-content h3, :root[data-mode="dark"] .lock-screen .li, :root[data-mode="dark"] .btn-outline{color:color-mix(in srgb, var(--primary) 30%, #fff);}
+:root[data-mode="dark"] .btn-outline{border-color:var(--muted);}
+@media (max-width:767px){ :root[data-mode="dark"] .navbtn.active{color:color-mix(in srgb, var(--primary) 30%, #fff);} }
+@media (prefers-reduced-motion:reduce){ .sk{animation:none;} }
+@media (min-width:768px){
+  .slider{margin-top:20px;}
+  .slide{aspect-ratio:auto; height:420px;}
+  .slide div{padding:90px 32px 34px;}
+  .slide h2{font-size:28px;}
+  .org-level .person{width:200px;}
+}
 </style>
+<script>
+/* dipasang sedini mungkin agar tidak berkedip terang */
+try{ const m = localStorage.getItem('mode') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.mode = m; }catch(e){}
+</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0B3D91">
 <meta name="google-site-verification" content="yjbQ3Bfz60XQajxiFcqFOhrEgsvz_onV27K3MYoDHFc" />
@@ -507,9 +548,10 @@ body:has(.overlay.open){overflow:hidden;}
             <div class="tag" id="brandTag">Bersatu, Berkarya, Berdaya</div>
           </div>
         </div>
+        <button class="icon-btn" id="modeBtn" onclick="toggleMode()" aria-label="Ganti mode gelap/terang" title="Mode gelap/terang">🌓</button>
       </div>
 
-      <div class="view" id="view"></div>
+      <div class="view" id="view"><div class="sk big"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
 
       <div class="bottomnav" id="bottomnav"></div>
 
@@ -1041,12 +1083,55 @@ function installHtml(){
 }
 if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(console.error);
 
+/* ================= MODE GELAP ================= */
+function toggleMode(){
+  const m = document.documentElement.dataset.mode==='dark' ? 'light' : 'dark';
+  document.documentElement.dataset.mode = m;
+  try{ localStorage.setItem('mode', m); }catch(e){}
+}
+
+/* ================= SLIDER ================= */
+function sliderHtml(){
+  const list = [...NEWS].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
+  if(!list.length) return '';
+  return `<div class="slider">
+    <div class="slides" id="slides" onscroll="syncDots()" ontouchstart="_touch=Date.now()">${list.map(n=>`
+      <div class="slide" onclick="openNews('${n.id}')"><img src="${n.image}" alt=""><div><span class="badge">${esc(n.category)}</span><h2>${esc(n.title)}</h2></div></div>`).join('')}</div>
+    <div class="dots-nav">${list.length>1 ? list.map((n,i)=>`<button class="${i?'':'on'}" onclick="goSlide(${i})" aria-label="Berita ${i+1}"></button>`).join('') : ''}</div>
+  </div>`;
+}
+let _touch = 0;
+function goSlide(i){ const el=document.getElementById('slides'); _touch=Date.now(); el.scrollTo({left:i*el.clientWidth, behavior:'smooth'}); }
+function syncDots(){
+  const el=document.getElementById('slides'), i=Math.round(el.scrollLeft/el.clientWidth);
+  document.querySelectorAll('.dots-nav button').forEach((b,k)=>b.classList.toggle('on',k===i));
+}
+setInterval(()=>{
+  const el=document.getElementById('slides');
+  if(!el || document.hidden || Date.now()-_touch<8000 || document.querySelector('.overlay.open') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const next = (Math.round(el.scrollLeft/el.clientWidth)+1) % el.children.length;
+  el.scrollTo({left:next*el.clientWidth, behavior:'smooth'});
+}, 5000);
+
+/* ================= BAGAN STRUKTUR ================= */
+function orgHtml(){
+  const level = p => { const j=(p.jabatan||'').trim().toLowerCase();
+    return /^ketua\b/.test(j) ? 0 : /wakil ketua|sekretaris|bendahara/.test(j) ? 1 : 2; };
+  return '<div class="org">' + [0,1,2].map(l=>CFG.struktur.filter(p=>level(p)===l)).filter(g=>g.length).map(g=>`
+    <div class="org-level">${g.map(p=>`
+      <div class="person">
+        <div class="avatar">${p.photo?`<img src="${p.photo}">`:esc((p.name||'?').trim().split(' ').map(w=>w[0]).slice(0,2).join(''))}</div>
+        <b>${esc(p.name)}</b><span>${esc(p.jabatan)}</span>
+      </div>`).join('')}</div>`).join('') + '</div>';
+}
+
 /* ================= BERANDA ================= */
 function viewBeranda(){
   const latestNews = [...NEWS].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,4);
   const latestAct = [...ACT].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,2);
   const mitraPreview = MITRA.slice(0,8);
   return `
+  ${sliderHtml()}
   <div class="hero">
     <div class="eyebrow">Portal Resmi Organisasi</div>
     <h1>${esc(CFG.heroTitle)}</h1>
@@ -1145,13 +1230,7 @@ function viewTentang(){
   ` : ''}
   ${aboutTab==='struktur' ? `
     <div class="section" style="padding-top:6px"><div class="section-head"><h2>Struktur Organisasi</h2></div></div>
-    <div class="struktur-grid">
-      ${CFG.struktur.map(p=>`
-        <div class="person">
-          <div class="avatar">${p.photo?`<img src="${p.photo}">`:esc((p.name||'?').trim().split(' ').map(w=>w[0]).slice(0,2).join(''))}</div>
-          <b>${esc(p.name)}</b><span>${esc(p.jabatan)}</span>
-        </div>`).join('')}
-    </div>
+    ${orgHtml()}
   ` : ''}
   ${aboutTab==='alamat' ? `
     <div class="map-wrap">
