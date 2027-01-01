@@ -102,8 +102,27 @@
     if (page === 'cari') { v.innerHTML = halamanCari(); siapkanCari(); el('cariKata').focus(); }
     if (page === 'beranda') v.insertAdjacentHTML('afterbegin', `<div style="display:flex;gap:8px;margin:12px 16px 0"><button class="btn btn-outline" style="flex:1" onclick="go('cari')">🔍 Cari</button><button class="btn btn-primary" style="flex:1" onclick="go('aspirasi')">💬 Aspirasi</button></div>`);
     document.querySelector('.ft-menu')?.insertAdjacentHTML('beforeend', `<button onclick="go('cari')">Cari</button><button onclick="go('aspirasi')">Aspirasi</button>`);
+    if (['cari', 'aspirasi', 'unduhan'].includes(page)) v.insertAdjacentHTML('afterbegin', '<button class="btn btn-outline btn-sm" style="margin:12px 16px 0" onclick="kembali()">← Kembali</button>');
     if (el('asAdmin')) isiAdmin();
   };
   if (['#aspirasi', '#cari'].includes(location.hash)) page = location.hash.slice(1);
+
+  /* ---------- Tombol Kembali: tiap pindah halaman dicatat di riwayat ---------- */
+  const goLama = go;
+  window.go = p => {
+    if (history.state?.detail) { // tutup detail dulu, baru pindah
+      addEventListener('popstate', () => setTimeout(() => window.go(p)), { once: true });
+      return closeOverlay();
+    }
+    if (p !== page) history.pushState({ hal: p, n: (history.state?.n || 0) + 1 }, '', '/');
+    goLama(p);
+  };
+  window.kembali = () => history.state?.n ? history.back() : window.go('beranda');
+  addEventListener('popstate', e => {
+    if (e.state?.detail || e.state?.lb) return;
+    const tujuan = e.state?.hal || 'beranda';
+    if (tujuan !== page) goLama(tujuan);
+  });
+  if (!history.state) history.replaceState({ hal: page, n: 0 }, '');
   if (!document.querySelector('#view .sk')) render();
 })();
