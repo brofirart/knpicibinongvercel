@@ -1631,7 +1631,7 @@ function viewAdmin(){
   <aside class="admin-side">
     <div class="side-brand"><div class="logo-badge">${CFG.logo ? `<img src="${CFG.logo}">` : esc(CFG.orgShort||'KC')}</div><span>${esc(CFG.orgName)}</span></div>
     <nav class="side-nav">
-      <p>MENU</p>${item('ringkasan','Ringkasan')}${item('pesan','Pesan')}${item('unduhan','Unduhan')}
+      <p>MENU</p>${item('ringkasan','Ringkasan')}${item('pesan','Pesan')}${item('unduhan','Unduhan')}${item('aspirasi','Aspirasi')}
       <p>KELOLA KONTEN</p>${item('berita','Berita')}${item('kegiatan','Kegiatan')}${item('mitra','Mitra')}
       <p>SITUS</p>${item('tentang','Tentang Kami')}${item('pengaturan','Pengaturan')}
       <button onclick="toggleMenu(false); go('beranda')">${ICONS.home}<span>Lihat Website</span></button>
@@ -1657,7 +1657,7 @@ function adminRingkasan(){
   <div class="section"><div class="section-head"><h2>Pesan terbaru</h2>${MSG.length?`<span class="more" onclick="setAdminTab('pesan')">Lihat semua</span>`:''}</div></div>
   ${MSG.slice(0,5).map(m=>`<div class="card" onclick="setAdminTab('pesan')"><h3>${esc(m.name)}</h3><p>${esc(m.message)}</p></div>`).join('') || '<div class="card"><div class="empty">Belum ada pesan masuk.</div></div>'}`;
 }
-const TAB_ICON = {ringkasan:'home', berita:'news', kegiatan:'activity', mitra:'mitra', tentang:'info', pengaturan:'edit', pesan:'mail', unduhan:'link'};
+const TAB_ICON = {ringkasan:'home', berita:'news', kegiatan:'activity', mitra:'mitra', tentang:'info', pengaturan:'edit', pesan:'mail', unduhan:'link', aspirasi:'mail'};
 function setAdminTab(t){ toggleMenu(false); window.scrollTo(0,0); adminTab=t; editingNews=null; editingAct=null; editingPerson=null; editingMitra=null; render(); }
 async function tryLogin(){
   const email = document.getElementById('adminEmail').value.trim();
@@ -1680,6 +1680,7 @@ function watchAuth(){
 function renderAdminTab(){
   if(adminTab==='ringkasan') return adminRingkasan();
   if(adminTab==='unduhan') return adminUnduhan();
+  if(adminTab==='aspirasi') return adminAspirasi();
   if(adminTab==='berita') return adminBerita();
   if(adminTab==='kegiatan') return adminKegiatan();
   if(adminTab==='mitra') return adminMitra();
@@ -2257,5 +2258,6 @@ Object.entries({deleteNews:'berita', deleteAct:'kegiatan', deleteMitra:'mitra', 
 <script src="/sambutan.js"></script>
 <script src="/fitur.js"></script>
 <script src="/animasi.js"></script>
+<script src="/aspirasi.js"></script>
 </body>
 </html>
