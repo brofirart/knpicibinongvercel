@@ -10,10 +10,9 @@
     .jalan button{background:none;border:0;color:inherit;font:inherit;padding:0 24px 0 0;cursor:pointer}
     @keyframes geser{to{transform:translateX(-50%)}}
     @media (prefers-reduced-motion:no-preference){
-      .muncul{animation:naik .5s ease both}
+      .muncul{animation:naik .5s ease backwards}
       .hero{background-size:160% 160%;animation:kilau 9s ease-in-out infinite alternate}
-      .btn{transition:transform .15s}.btn:active{transform:scale(.95)}
-    }
+          }
     @media (prefers-reduced-motion:reduce){.jalan-isi{animation:none}.jalan-kotak{overflow-x:auto}}
     @keyframes naik{from{opacity:0;transform:translateY(16px)}}
     @keyframes kilau{to{background-position:100% 100%}}
@@ -59,6 +58,41 @@
     v.querySelectorAll('.stat b').forEach(hitung);
     if (pengamat) v.querySelectorAll(':scope > *:not(.jalan)').forEach(el => { el.style.opacity = '0'; pengamat.observe(el); });
   };
+  // Efek timbul, menu aktif, riak sentuhan, garis gulir, dan tombol ke atas
+  const T = ':is(.card,.list-card,.card-news,.card-mitra,.stat,.dash-stat,.gitem,.chip,.btn,.navbtn,.admin-item,.share-item)';
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    ${T}{transition:translate .2s,scale .15s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+    @media (hover:hover){${T}:hover{translate:0 -4px;box-shadow:0 10px 24px rgba(8,40,100,.22)}}
+    ${T}:active{translate:0 -4px;scale:.97;box-shadow:0 10px 24px rgba(8,40,100,.28)}
+    .navbtn.active,.chip.active,.admin-item.active{translate:0 -3px;box-shadow:0 6px 16px rgba(0,0,0,.22)}
+    .navbtn.active svg{animation:lompat .45s ease}
+    @keyframes lompat{40%{translate:0 -5px;scale:1.2}}
+    .riak{position:fixed;width:16px;height:16px;margin:-8px;border-radius:50%;background:rgba(255,196,37,.55);pointer-events:none;z-index:9999;animation:riak .5s ease-out forwards}
+    @keyframes riak{to{scale:6;opacity:0}}
+    #garis{position:fixed;top:0;left:0;height:3px;width:100%;background:#ffc425;transform-origin:0 50%;scale:0 1;z-index:9999;pointer-events:none}
+    #keatas{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:42px;height:42px;border:0;border-radius:50%;background:var(--primary);color:#fff;font-size:20px;box-shadow:0 6px 16px rgba(0,0,0,.3);opacity:0;visibility:hidden;translate:0 12px;transition:.25s;z-index:40;cursor:pointer}
+    #keatas.tampil{opacity:1;visibility:visible;translate:0 0}
+    @media (prefers-reduced-motion:reduce){${T},#keatas{transition:none}.navbtn.active svg,.riak{animation:none;display:revert}.riak{display:none}}
+  </style>`);
+  document.body.insertAdjacentHTML('beforeend', '<div id="garis"></div><button id="keatas" aria-label="Kembali ke atas">↑</button>');
+  const garis = document.getElementById('garis'), keatas = document.getElementById('keatas');
+  let penggulung = document.scrollingElement;
+  document.addEventListener('scroll', e => {
+    const el = e.target === document ? document.scrollingElement : e.target;
+    if (el.scrollHeight - el.clientHeight < 100 || el.closest?.('.overlay')) return;
+    penggulung = el;
+    garis.style.scale = `${el.scrollTop / (el.scrollHeight - el.clientHeight)} 1`;
+    keatas.classList.toggle('tampil', el.scrollTop > 400);
+  }, { capture: true, passive: true });
+  keatas.onclick = () => penggulung.scrollTo({ top: 0, behavior: diam ? 'auto' : 'smooth' });
+  document.addEventListener('pointerdown', e => {
+    if (diam || !e.target.closest(T)) return;
+    const r = document.createElement('span');
+    r.className = 'riak'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+    document.body.append(r); setTimeout(() => r.remove(), 550);
+  });
+  document.addEventListener('touchstart', () => {}, { passive: true }); // agar efek :active jalan di iPhone
+
   // bila halaman sudah tampil sebelum file ini termuat, gambar ulang
   if (document.getElementById('view').children.length) render();
 })();
