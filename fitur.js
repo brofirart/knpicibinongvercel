@@ -69,6 +69,8 @@
     await tulis(DOCS.filter(d => d.id !== id)); toast('Dokumen dihapus');
   };
 
+  window.daftarDokumen = () => DOCS;
+
   /* ---------- Cadangan data ---------- */
   window.cadangkan = async () => {
     if (LOAD_FAILED || !siap) return toast('Data belum lengkap, muat ulang dulu');
@@ -76,7 +78,7 @@
       await loadMsg();
       const s = await db().get();
       const statistik = Object.fromEntries(s.docs.map(d => [d.id, d.data()]));
-      unduhFile(`cadangan-knpi-${hari()}.json`, JSON.stringify({ dibuat: new Date().toISOString(), pengaturan: CFG, berita: NEWS, kegiatan: ACT, mitra: MITRA, dokumen: DOCS, pesan: MSG, statistik }, null, 2), 'application/json');
+      unduhFile(`cadangan-knpi-${hari()}.json`, JSON.stringify({ dibuat: new Date().toISOString(), pengaturan: CFG, berita: NEWS, kegiatan: ACT, mitra: MITRA, dokumen: DOCS, aspirasi: await window.dataAspirasi(), pesan: MSG, statistik }, null, 2), 'application/json');
     } catch (e) { console.error(e); toast('Cadangan gagal dibuat'); }
   };
 
