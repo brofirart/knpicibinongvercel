@@ -15,7 +15,7 @@
   (async () => {
     try { const r = await window.storage.get('docs-data'); DOCS = r ? JSON.parse(r.value) : []; siap = true; }
     catch (e) { gagal = true; }
-    if (page === 'unduhan' || page === 'admin') render();
+    if ((page === 'unduhan' || page === 'admin') && !document.querySelector('#view .sk')) render();
   })();
   const status = () => `<div class="empty">${gagal ? 'Dokumen gagal dimuat. Muat ulang halaman.' : 'Memuat dokumen...'}</div>`;
   const halaman = () => `<div class="section"><div class="section-head"><h2>Pusat Unduhan</h2></div></div>` + (!siap ? status() : KATEGORI.map(k => {
