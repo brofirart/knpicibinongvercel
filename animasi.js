@@ -46,12 +46,45 @@
     pengamat.unobserve(e.target);
   }));
 
+  // Kerangka foto, zoom foto, dan logo mitra bergeser otomatis
+  const F = ':is(.card-news,.list-card,.card-mitra,.gitem)';
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    ${F}{overflow:hidden}
+    ${F} img{background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface) 50%,var(--surface-2) 75%);background-size:200% 100%;transition:scale .4s}
+    ${F} img.memuat{animation:sk 1.3s linear infinite}
+    @media (hover:hover){${F}:hover img{scale:1.09}}
+    ${F}:active img{scale:1.09}
+    .hscroll.geser-mitra{display:flex;overflow-x:auto;scroll-behavior:smooth}
+    .geser-mitra .card-mitra.hs{min-width:max(132px,22%);max-width:max(132px,22%)}
+    @media (prefers-reduced-motion:reduce){${F} img{transition:none;scale:none!important;animation:none!important}}
+  </style>`);
+  let sentuh = 0;
+  ['pointerdown', 'wheel', 'touchmove'].forEach(n => document.addEventListener(n, e => {
+    if (e.target.closest?.('.geser-mitra')) sentuh = Date.now();
+  }, { passive: true }));
+  setInterval(() => {
+    const el = document.querySelector('.geser-mitra');
+    if (!el || diam || document.hidden || el.matches(':hover') || Date.now() - sentuh < 6000 || document.querySelector('.overlay.open')) return;
+    if (el.scrollWidth - el.clientWidth < 10) return;
+    const langkah = el.firstElementChild.offsetWidth + 11;
+    el.scrollLeft = el.scrollLeft >= el.scrollWidth - el.clientWidth - 5 ? 0 : el.scrollLeft + langkah;
+  }, 2500);
+  function siapkanFoto() {
+    document.querySelector('#view .card-mitra.hs')?.parentElement.classList.add('geser-mitra');
+    document.querySelectorAll('#view img, #overlayDetail img').forEach(img => {
+      if (img.complete) return;
+      img.classList.add('memuat');
+      img.onload = img.onerror = () => img.classList.remove('memuat');
+    });
+  }
+
   let terakhir = '';
   const renderLama = render;
   window.render = (...a) => {
     renderLama(...a);
     const v = document.getElementById('view');
     if (page === 'beranda') teksBerjalan(v);
+    siapkanFoto();
     if (page === terakhir) return; // animasi hanya saat pindah halaman
     terakhir = page;
     if (diam || page === 'admin') return;
@@ -94,5 +127,5 @@
   document.addEventListener('touchstart', () => {}, { passive: true }); // agar efek :active jalan di iPhone
 
   // bila halaman sudah tampil sebelum file ini termuat, gambar ulang
-  if (document.getElementById('view').children.length) render();
+  if (!document.querySelector('#view .sk')) render(); // .sk = data masih dimuat
 })();
