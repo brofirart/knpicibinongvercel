@@ -124,5 +124,27 @@
     if (tujuan !== page) goLama(tujuan);
   });
   if (!history.state) history.replaceState({ hal: page, n: 0 }, '');
+  /* ---------- Detail digulir seperti halaman biasa, agar bisa screenshot panjang ---------- */
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    body.baca{height:auto;overflow:visible}
+    body.baca .topbar,body.baca .view,body.baca .bottomnav,body.baca .ft{display:none}
+    body.baca .phone .overlay.open{position:static;transform:none;transition:none;min-height:100vh}
+    body.baca .overlay-body{flex:none;overflow:visible}
+    body.baca .overlay-head{z-index:5}
+    body.baca .phone{overflow-x:clip}
+    @media (prefers-reduced-motion:no-preference){body.baca .phone .overlay.open{animation:meluncur .28s ease backwards}}
+    @keyframes meluncur{from{transform:translateX(100%)}}
+  </style>`);
+  const lapisan = el('overlayDetail');
+  let posisi = 0;
+  history.scrollRestoration = 'manual';
+  new MutationObserver(() => {
+    const buka = lapisan.classList.contains('open');
+    if (buka === document.body.classList.contains('baca')) return;
+    if (buka) posisi = window.scrollY;
+    document.body.classList.toggle('baca', buka);
+    window.scrollTo({ top: buka ? 0 : posisi, behavior: 'instant' });
+  }).observe(lapisan, { attributes: true, attributeFilter: ['class'] });
+
   if (!document.querySelector('#view .sk')) render();
 })();
