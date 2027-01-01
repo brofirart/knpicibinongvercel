@@ -126,6 +126,10 @@
   if (!history.state) history.replaceState({ hal: page, n: 0 }, '');
   /* ---------- Detail digulir seperti halaman biasa, agar bisa screenshot panjang ---------- */
   document.head.insertAdjacentHTML('beforeend', `<style>
+    html,body{height:auto;min-height:100%}
+    html,body{scrollbar-width:auto}
+    html::-webkit-scrollbar,body::-webkit-scrollbar{display:block;width:3px}
+    html::-webkit-scrollbar-thumb{background:rgba(120,130,150,.5)}
     body.baca{height:auto;overflow:visible}
     body.baca .topbar,body.baca .view,body.baca .bottomnav,body.baca .ft{display:none}
     body.baca .phone .overlay.open{position:static;transform:none;transition:none;min-height:100vh}
